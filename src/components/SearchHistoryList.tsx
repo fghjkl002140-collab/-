@@ -26,10 +26,15 @@ export default function SearchHistoryList({ onSelectHistory }: SearchHistoryList
   const deleteHistory = async (id: string) => {
     if (!supabase) return;
 
+    // 現在のユーザーIDを取得
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
     const { error } = await supabase
       .from('search_history')
       .delete()
-      .eq('id', id);
+      .eq('id', id)
+      .eq('user_id', user.id); // 自分の履歴のみ削除可能
 
     if (error) {
       console.error('Error deleting search history:', error);

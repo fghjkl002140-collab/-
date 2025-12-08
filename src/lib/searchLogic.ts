@@ -271,9 +271,19 @@ export async function saveSearchHistory(criteria: SearchCriteria): Promise<void>
     return;
   }
 
+  // 現在のユーザーIDを取得
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    console.warn('ユーザーがログインしていないため、検索履歴を保存できません。');
+    return;
+  }
+
   const { error } = await supabase
     .from('search_history')
-    .insert([criteria]);
+    .insert([{
+      ...criteria,
+      user_id: user.id,
+    }]);
 
   if (error) {
     console.error('Error saving search history:', error);
@@ -287,9 +297,16 @@ export async function getSearchHistory(limit: number = 10): Promise<SearchHistor
     return [];
   }
 
+  // 現在のユーザーIDを取得
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return [];
+  }
+
   const { data, error } = await supabase
     .from('search_history')
     .select('*')
+    .eq('user_id', user.id)
     .order('created_at', { ascending: false })
     .limit(limit);
 
@@ -320,7 +337,7 @@ setInterval(() => {
 }, 60000); // 1分ごとにチェック
 
 // 購入履歴を保存する関数（完全に非同期、エラーは無視）
-function savePurchaseHistoryInternal(food: DogFood): void {
+async function savePurchaseHistoryInternal(food: DogFood): Promise<void> {
   // 重複チェック：同じURLを短時間で複数回保存しない
   const url = food.item_url || '';
   if (!url || savePurchaseHistoryQueue.has(url)) {
@@ -328,6 +345,12 @@ function savePurchaseHistoryInternal(food: DogFood): void {
   }
 
   if (!supabase) {
+    return;
+  }
+
+  // 現在のユーザーIDを取得
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
     return;
   }
 
@@ -353,6 +376,7 @@ function savePurchaseHistoryInternal(food: DogFood): void {
       price: food.price || null,
       image_url: food.image_url || null,
       shop_name: food.shop_name || null,
+      user_id: user.id,
     }]);
 
   // Promise.resolveでラップしてcatchを使えるようにする
@@ -407,9 +431,16 @@ export async function getPurchaseHistory(limit: number = 50): Promise<PurchaseHi
     return [];
   }
 
+  // 現在のユーザーIDを取得
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return [];
+  }
+
   const { data, error } = await supabase
     .from('purchase_history')
     .select('*')
+    .eq('user_id', user.id)
     .order('purchased_at', { ascending: false })
     .limit(limit);
 

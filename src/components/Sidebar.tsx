@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, ShoppingBag, X } from 'lucide-react';
+import { Home, ShoppingBag, X, LogOut, User } from 'lucide-react';
 import { PurchaseHistory } from '../lib/supabase';
 import { getPurchaseHistory } from '../lib/searchLogic';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function Sidebar() {
   const [isOpen, setIsOpen] = useState(false);
@@ -10,6 +11,7 @@ export default function Sidebar() {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const { user, signOut } = useAuth();
 
   useEffect(() => {
     if (isOpen) {
@@ -69,6 +71,23 @@ export default function Sidebar() {
               <X className="w-5 h-5 text-gray-600" />
             </button>
           </div>
+
+          {/* ユーザー情報 */}
+          {user && (
+            <div className="mb-6 p-3 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-lg border border-blue-100">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
+                  <User className="w-5 h-5 text-white" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-gray-800 truncate">
+                    {user.email}
+                  </p>
+                  <p className="text-xs text-gray-500">ログイン中</p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* ナビゲーションメニュー */}
           <nav className="space-y-2 mb-8">
@@ -149,6 +168,20 @@ export default function Sidebar() {
                 ))}
               </div>
             )}
+          </div>
+
+          {/* ログアウトボタン */}
+          <div className="border-t border-gray-200 pt-6 mt-6">
+            <button
+              onClick={async () => {
+                await signOut();
+                navigate('/login');
+              }}
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 hover:bg-red-50 hover:text-red-600 transition-colors"
+            >
+              <LogOut className="w-5 h-5" />
+              <span className="font-medium">ログアウト</span>
+            </button>
           </div>
         </div>
       </div>
