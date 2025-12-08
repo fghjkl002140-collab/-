@@ -8,12 +8,21 @@ let supabase: SupabaseClient | null = null;
 
 if (supabaseUrl && supabaseAnonKey) {
   try {
-    supabase = createClient(supabaseUrl, supabaseAnonKey);
+    supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: {
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: true
+      }
+    });
+    console.log('Supabaseクライアントが初期化されました');
   } catch (error) {
-    console.warn('Supabaseの初期化に失敗しました:', error);
+    console.error('Supabaseの初期化に失敗しました:', error);
   }
 } else {
-  console.warn('Supabaseの環境変数が設定されていません。検索履歴の保存機能は無効になります。');
+  console.error('Supabaseの環境変数が設定されていません。');
+  console.error('VITE_SUPABASE_URL:', supabaseUrl ? '設定済み' : '未設定');
+  console.error('VITE_SUPABASE_ANON_KEY:', supabaseAnonKey ? '設定済み' : '未設定');
 }
 
 export { supabase };

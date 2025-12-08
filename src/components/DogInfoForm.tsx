@@ -313,7 +313,7 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
         {currentStep === 1 && (
           <div className="space-y-6 animate-fadeIn">
             <h3 className="text-xl font-semibold text-gray-800 mb-4 text-center">
-              ステップ1: 愛犬の基本情報を入力してください
+              愛犬の基本情報を入力してください
             </h3>
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -413,7 +413,7 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
         {currentStep === 2 && (
           <div className="space-y-6 animate-fadeIn">
             <h3 className="text-xl font-semibold text-gray-800 mb-4 text-center">
-              ステップ2: {foodType === 'ドッグフード' ? 'フードを食べない理由' : 'おやつの系統'}を選択してください
+              {foodType === 'ドッグフード' ? 'フードを食べない理由' : 'おやつの系統'}を選択してください
             </h3>
             <p className="text-center text-gray-600 mb-4">
               複数選択できます（該当するものがなければスキップできます）
@@ -478,7 +478,7 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
         {currentStep === 3 && (
           <div className="space-y-6 animate-fadeIn">
             <h3 className="text-xl font-semibold text-gray-800 mb-4 text-center">
-              ステップ3: アレルギーを選択してください
+              アレルギーを選択してください
             </h3>
             <p className="text-center text-gray-600 mb-4">
               該当するアレルギーがあれば選択してください（複数選択可、該当しなければスキップできます）
@@ -524,7 +524,7 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
         {currentStep === 4 && (
           <div className="space-y-6 animate-fadeIn">
             <h3 className="text-xl font-semibold text-gray-800 mb-4 text-center">
-              ステップ4: 病気・症状を選択してください
+              病気・症状を選択してください
             </h3>
             <p className="text-center text-gray-600 mb-4">
               該当する病気や症状があれば選択してください（複数選択可、該当しなければスキップできます）
@@ -570,7 +570,7 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
         {currentStep === 5 && (
           <div className="space-y-6 animate-fadeIn">
             <h3 className="text-xl font-semibold text-gray-800 mb-4 text-center">
-              ステップ5: 無添加の指定
+              無添加の指定
             </h3>
             <p className="text-center text-gray-600 mb-6">
               無添加のフードを希望しますか？

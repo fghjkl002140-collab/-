@@ -21,22 +21,28 @@ export default function LoginPage() {
       if (isLogin) {
         const { error } = await signIn(email, password);
         if (error) {
+          console.error('ログインエラー:', error);
           setError(error.message || 'ログインに失敗しました');
         } else {
-          navigate('/');
+          // 少し待ってからリダイレクト（状態が更新されるまで）
+          setTimeout(() => {
+            navigate('/');
+          }, 100);
         }
       } else {
         const { error } = await signUp(email, password);
         if (error) {
+          console.error('サインアップエラー:', error);
           setError(error.message || 'アカウント作成に失敗しました');
         } else {
           setError(null);
-          alert('アカウントを作成しました！メールを確認してください（必要に応じて）。');
+          alert('アカウントを作成しました！ログインしてください。');
           setIsLogin(true);
         }
       }
     } catch (err) {
-      setError('予期しないエラーが発生しました');
+      console.error('予期しないエラー:', err);
+      setError(err instanceof Error ? err.message : '予期しないエラーが発生しました');
     } finally {
       setLoading(false);
     }
