@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Search, AlertCircle } from 'lucide-react';
+import { Search, AlertCircle, ChevronRight, ChevronLeft } from 'lucide-react';
 import { SearchCriteria } from '../lib/supabase';
 
 interface DogInfoFormProps {
@@ -7,6 +7,8 @@ interface DogInfoFormProps {
   isLoading: boolean;
   initialCriteria?: SearchCriteria | null;
 }
+
+type Step = 1 | 2 | 3 | 4 | 5 | 6;
 
 const REASON_OPTIONS = [
   '食欲不振',
@@ -104,6 +106,7 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
   const [selectedDiseases, setSelectedDiseases] = useState<string[]>([]);
   const [additiveFree, setAdditiveFree] = useState<'無添加' | '指定なし' | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [currentStep, setCurrentStep] = useState<Step>(1);
 
   // localStorageに値を保存
   const saveToStorage = (age: string, breed: string, weight: string) => {
@@ -133,6 +136,7 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
       setSelectedAllergies(initialCriteria.allergies || []);
       setSelectedDiseases(initialCriteria.diseases || []);
       setAdditiveFree(initialCriteria.additive_free || null);
+      setCurrentStep(1); // 初期値設定時はステップ1に戻る
     }
   }, [initialCriteria]);
 
@@ -168,9 +172,8 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
     );
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
+  // ステップ1の検証と次へ進む
+  const handleStep1Next = () => {
     const ageInYears = parseFloat(age) || 0;
     const totalMonths = Math.round(ageInYears * 12);
     const weightKg = parseFloat(weight);
@@ -187,6 +190,82 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
       return;
     }
 
+    setCurrentStep(2);
+  };
+
+  // フードタイプ選択時に自動で次のステップへ
+  const handleFoodTypeSelect = (type: 'ドッグフード' | 'おやつ') => {
+    setFoodType(type);
+    // 少し遅延を入れて選択感を出す
+    setTimeout(() => {
+      setCurrentStep(3);
+    }, 300);
+  };
+
+  // 理由/おやつ系統選択時に自動で次のステップへ
+  const handleReasonOrSnackTypeSelect = (value: string) => {
+    if (foodType === 'ドッグフード') {
+      handleReasonToggle(value);
+    } else {
+      handleSnackTypeToggle(value);
+    }
+    // 選択後、少し待ってから次のステップへ（ユーザーが複数選択できるように）
+    // ただし、最初の選択から3秒後に自動で次へ進む
+    setTimeout(() => {
+      if (currentStep === 3) {
+        setCurrentStep(4);
+      }
+    }, 1500);
+  };
+
+  // アレルギー選択時に自動で次のステップへ
+  const handleAllergySelect = (allergy: string) => {
+    handleAllergyToggle(allergy);
+    setTimeout(() => {
+      if (currentStep === 4) {
+        setCurrentStep(5);
+      }
+    }, 1500);
+  };
+
+  // 病気選択時に自動で次のステップへ
+  const handleDiseaseSelect = (disease: string) => {
+    handleDiseaseToggle(disease);
+    setTimeout(() => {
+      if (currentStep === 5) {
+        setCurrentStep(6);
+      }
+    }, 1500);
+  };
+
+  // 無添加選択時に自動で検索実行
+  const handleAdditiveFreeSelect = (value: '無添加' | '指定なし') => {
+    setAdditiveFree(value);
+    setTimeout(() => {
+      handleFinalSubmit();
+    }, 500);
+  };
+
+  // 最終的な検索実行
+  const handleFinalSubmit = () => {
+    const ageInYears = parseFloat(age) || 0;
+    const totalMonths = Math.round(ageInYears * 12);
+    const weightKg = parseFloat(weight);
+
+    setValidationError(null);
+
+    if (totalMonths <= 0 || weightKg <= 0) {
+      setValidationError('年齢と体重を正しく入力してください');
+      setCurrentStep(1);
+      return;
+    }
+
+    if (!breed) {
+      setValidationError('犬種を選択してください');
+      setCurrentStep(1);
+      return;
+    }
+
     onSearch({
       dog_age_months: totalMonths,
       dog_breed: breed,
@@ -200,245 +279,383 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
     });
   };
 
+  // ステップ戻る
+  const handleBack = () => {
+    if (currentStep > 1) {
+      setCurrentStep((currentStep - 1) as Step);
+      setValidationError(null);
+    }
+  };
+
+  // ステップ進む（手動）
+  const handleNext = () => {
+    if (currentStep < 6) {
+      setCurrentStep((currentStep + 1) as Step);
+    }
+  };
+
+  // ステップインジケーター
+  const renderStepIndicator = () => {
+    const steps = [
+      { num: 1, label: '基本情報' },
+      { num: 2, label: 'フードタイプ' },
+      { num: 3, label: foodType === 'ドッグフード' ? '理由' : '系統' },
+      { num: 4, label: 'アレルギー' },
+      { num: 5, label: '病気・症状' },
+      { num: 6, label: '無添加' },
+    ];
+
+    return (
+      <div className="flex items-center justify-center gap-2 mb-8">
+        {steps.map((step, index) => (
+          <div key={step.num} className="flex items-center">
+            <div
+              className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold transition-all ${
+                currentStep === step.num
+                  ? 'bg-blue-500 text-white scale-110'
+                  : currentStep > step.num
+                  ? 'bg-green-500 text-white'
+                  : 'bg-gray-200 text-gray-500'
+              }`}
+            >
+              {step.num}
+            </div>
+            {index < steps.length - 1 && (
+              <div
+                className={`w-12 h-1 mx-1 transition-all ${
+                  currentStep > step.num ? 'bg-green-500' : 'bg-gray-200'
+                }`}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   return (
-    <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-lg p-8">
-      <h2 className="text-2xl font-bold text-gray-800 mb-6">愛犬の情報を入力してください</h2>
+    <div className="bg-white rounded-2xl shadow-lg p-8">
+      <h2 className="text-2xl font-bold text-gray-800 mb-6 text-center">
+        愛犬の情報を入力してください
+      </h2>
+
+      {renderStepIndicator()}
 
       {validationError && (
-        <div className="mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-lg flex items-start">
+        <div className="mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-lg flex items-start animate-pulse">
           <AlertCircle className="h-5 w-5 text-red-500 flex-shrink-0 mt-0.5" />
           <p className="ml-3 text-sm text-red-700">{validationError}</p>
         </div>
       )}
 
-      <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              年齢（歳）
-            </label>
-            <input
-              type="number"
-              step="0.1"
-              min="0"
-              value={age}
-              onChange={(e) => setAge(e.target.value)}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="例: 3"
-              required
-            />
-          </div>
+      <div className="space-y-6 min-h-[400px]">
+        {/* ステップ1: 基本情報入力 */}
+        {currentStep === 1 && (
+          <div className="space-y-6 animate-fadeIn">
+            <h3 className="text-xl font-semibold text-gray-800 mb-4 text-center">
+              ステップ1: 愛犬の基本情報を入力してください
+            </h3>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  年齢（歳）
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  value={age}
+                  onChange={(e) => setAge(e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-lg"
+                  placeholder="例: 3"
+                  required
+                />
+              </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              体重（kg）
-            </label>
-            <input
-              type="number"
-              step="0.1"
-              min="0.1"
-              value={weight}
-              onChange={(e) => setWeight(e.target.value)}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="例: 15.5"
-              required
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            犬種
-          </label>
-          <select
-            value={breed}
-            onChange={(e) => setBreed(e.target.value)}
-            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
-            required
-          >
-            <option value="">選択してください</option>
-            {BREED_OPTIONS.map((breedOption) => (
-              <option key={breedOption} value={breedOption}>
-                {breedOption}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-3">
-            フードタイプ
-          </label>
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => setFoodType('ドッグフード')}
-              className={`flex-1 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
-                foodType === 'ドッグフード'
-                  ? 'bg-blue-500 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
-              aria-pressed={foodType === 'ドッグフード'}
-            >
-              ドッグフード
-            </button>
-            <button
-              type="button"
-              onClick={() => setFoodType('おやつ')}
-              className={`flex-1 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
-                foodType === 'おやつ'
-                  ? 'bg-orange-500 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
-              aria-pressed={foodType === 'おやつ'}
-            >
-              おやつ
-            </button>
-          </div>
-        </div>
-
-        {foodType === 'ドッグフード' ? (
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-3">
-              フードを食べない理由（複数選択可）
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              {REASON_OPTIONS.map((reason) => (
-                <button
-                  key={reason}
-                  type="button"
-                  onClick={() => handleReasonToggle(reason)}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    selectedReasons.includes(reason)
-                      ? 'bg-blue-500 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                  aria-pressed={selectedReasons.includes(reason)}
-                  aria-label={`${reason}を${selectedReasons.includes(reason) ? '選択解除' : '選択'}`}
-                >
-                  {reason}
-                </button>
-              ))}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  体重（kg）
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0.1"
+                  value={weight}
+                  onChange={(e) => setWeight(e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-lg"
+                  placeholder="例: 15.5"
+                  required
+                />
+              </div>
             </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                犬種
+              </label>
+              <select
+                value={breed}
+                onChange={(e) => setBreed(e.target.value)}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white text-lg"
+                required
+              >
+                <option value="">選択してください</option>
+                {BREED_OPTIONS.map((breedOption) => (
+                  <option key={breedOption} value={breedOption}>
+                    {breedOption}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleStep1Next}
+              className="w-full bg-gradient-to-r from-blue-500 to-cyan-500 text-white py-4 rounded-lg font-semibold text-lg hover:from-blue-600 hover:to-cyan-600 transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+            >
+              次へ進む
+              <ChevronRight className="w-5 h-5" />
+            </button>
           </div>
-        ) : (
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-3">
-              おやつの系統（複数選択可）
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {SNACK_TYPE_OPTIONS.map((snackType) => (
-                <button
-                  key={snackType}
-                  type="button"
-                  onClick={() => handleSnackTypeToggle(snackType)}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    selectedSnackTypes.includes(snackType)
-                      ? 'bg-orange-500 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                  aria-pressed={selectedSnackTypes.includes(snackType)}
-                  aria-label={`${snackType}を${selectedSnackTypes.includes(snackType) ? '選択解除' : '選択'}`}
-                >
-                  {snackType}
-                </button>
-              ))}
+        )}
+
+        {/* ステップ2: フードタイプ選択 */}
+        {currentStep === 2 && (
+          <div className="space-y-6 animate-fadeIn">
+            <h3 className="text-xl font-semibold text-gray-800 mb-4 text-center">
+              ステップ2: フードタイプを選択してください
+            </h3>
+            <p className="text-center text-gray-600 mb-6">
+              どちらをお探しですか？
+            </p>
+            <div className="flex gap-4">
+              <button
+                type="button"
+                onClick={() => handleFoodTypeSelect('ドッグフード')}
+                className="flex-1 px-6 py-8 rounded-2xl text-lg font-semibold transition-all transform hover:scale-105 shadow-lg hover:shadow-xl bg-gradient-to-br from-blue-500 to-blue-600 text-white"
+              >
+                🐕<br />ドッグフード
+              </button>
+              <button
+                type="button"
+                onClick={() => handleFoodTypeSelect('おやつ')}
+                className="flex-1 px-6 py-8 rounded-2xl text-lg font-semibold transition-all transform hover:scale-105 shadow-lg hover:shadow-xl bg-gradient-to-br from-orange-500 to-orange-600 text-white"
+              >
+                🦴<br />おやつ
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={handleBack}
+              className="w-full text-gray-600 py-3 rounded-lg font-medium hover:text-gray-800 transition-colors flex items-center justify-center gap-2"
+            >
+              <ChevronLeft className="w-5 h-5" />
+              戻る
+            </button>
+          </div>
+        )}
+
+        {/* ステップ3: 理由またはおやつの系統 */}
+        {currentStep === 3 && (
+          <div className="space-y-6 animate-fadeIn">
+            <h3 className="text-xl font-semibold text-gray-800 mb-4 text-center">
+              ステップ3: {foodType === 'ドッグフード' ? 'フードを食べない理由' : 'おやつの系統'}を選択してください
+            </h3>
+            <p className="text-center text-gray-600 mb-4">
+              {foodType === 'ドッグフード' ? '複数選択できます' : '複数選択できます'}
+            </p>
+            {foodType === 'ドッグフード' ? (
+              <div className="grid grid-cols-2 gap-3">
+                {REASON_OPTIONS.map((reason) => (
+                  <button
+                    key={reason}
+                    type="button"
+                    onClick={() => handleReasonOrSnackTypeSelect(reason)}
+                    className={`px-4 py-4 rounded-xl text-base font-medium transition-all transform hover:scale-105 ${
+                      selectedReasons.includes(reason)
+                        ? 'bg-blue-500 text-white shadow-lg'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    {reason}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-3 gap-3">
+                {SNACK_TYPE_OPTIONS.map((snackType) => (
+                  <button
+                    key={snackType}
+                    type="button"
+                    onClick={() => handleReasonOrSnackTypeSelect(snackType)}
+                    className={`px-4 py-4 rounded-xl text-base font-medium transition-all transform hover:scale-105 ${
+                      selectedSnackTypes.includes(snackType)
+                        ? 'bg-orange-500 text-white shadow-lg'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    {snackType}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={handleBack}
+                className="flex-1 text-gray-600 py-3 rounded-lg font-medium hover:text-gray-800 transition-colors flex items-center justify-center gap-2"
+              >
+                <ChevronLeft className="w-5 h-5" />
+                戻る
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                className="flex-1 bg-gray-500 text-white py-3 rounded-lg font-medium hover:bg-gray-600 transition-colors flex items-center justify-center gap-2"
+              >
+                スキップ
+                <ChevronRight className="w-5 h-5" />
+              </button>
             </div>
           </div>
         )}
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-3">
-            アレルギー（複数選択可）
-          </label>
-          <div className="grid grid-cols-3 gap-2">
-            {ALLERGY_OPTIONS.map((allergy) => (
+        {/* ステップ4: アレルギー */}
+        {currentStep === 4 && (
+          <div className="space-y-6 animate-fadeIn">
+            <h3 className="text-xl font-semibold text-gray-800 mb-4 text-center">
+              ステップ4: アレルギーを選択してください
+            </h3>
+            <p className="text-center text-gray-600 mb-4">
+              該当するアレルギーがあれば選択してください（複数選択可）
+            </p>
+            <div className="grid grid-cols-3 gap-3">
+              {ALLERGY_OPTIONS.map((allergy) => (
+                <button
+                  key={allergy}
+                  type="button"
+                  onClick={() => handleAllergySelect(allergy)}
+                  className={`px-4 py-4 rounded-xl text-base font-medium transition-all transform hover:scale-105 ${
+                    selectedAllergies.includes(allergy)
+                      ? 'bg-red-500 text-white shadow-lg'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+                >
+                  {allergy}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-3">
               <button
-                key={allergy}
                 type="button"
-                onClick={() => handleAllergyToggle(allergy)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  selectedAllergies.includes(allergy)
-                    ? 'bg-red-500 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
-                aria-pressed={selectedAllergies.includes(allergy)}
-                aria-label={`${allergy}アレルギーを${selectedAllergies.includes(allergy) ? '選択解除' : '選択'}`}
+                onClick={handleBack}
+                className="flex-1 text-gray-600 py-3 rounded-lg font-medium hover:text-gray-800 transition-colors flex items-center justify-center gap-2"
               >
-                {allergy}
+                <ChevronLeft className="w-5 h-5" />
+                戻る
               </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-3">
-            病気・症状（複数選択可）
-          </label>
-          <div className="grid grid-cols-3 gap-2">
-            {DISEASE_OPTIONS.map((disease) => (
               <button
-                key={disease}
                 type="button"
-                onClick={() => handleDiseaseToggle(disease)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  selectedDiseases.includes(disease)
-                    ? 'bg-purple-500 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
-                aria-pressed={selectedDiseases.includes(disease)}
-                aria-label={`${disease}を${selectedDiseases.includes(disease) ? '選択解除' : '選択'}`}
+                onClick={handleNext}
+                className="flex-1 bg-gray-500 text-white py-3 rounded-lg font-medium hover:bg-gray-600 transition-colors flex items-center justify-center gap-2"
               >
-                {disease}
+                スキップ
+                <ChevronRight className="w-5 h-5" />
               </button>
-            ))}
+            </div>
           </div>
-        </div>
+        )}
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-3">
-            無添加の指定
-          </label>
-          <div className="flex gap-3">
+        {/* ステップ5: 病気・症状 */}
+        {currentStep === 5 && (
+          <div className="space-y-6 animate-fadeIn">
+            <h3 className="text-xl font-semibold text-gray-800 mb-4 text-center">
+              ステップ5: 病気・症状を選択してください
+            </h3>
+            <p className="text-center text-gray-600 mb-4">
+              該当する病気や症状があれば選択してください（複数選択可）
+            </p>
+            <div className="grid grid-cols-3 gap-3">
+              {DISEASE_OPTIONS.map((disease) => (
+                <button
+                  key={disease}
+                  type="button"
+                  onClick={() => handleDiseaseSelect(disease)}
+                  className={`px-4 py-4 rounded-xl text-base font-medium transition-all transform hover:scale-105 ${
+                    selectedDiseases.includes(disease)
+                      ? 'bg-purple-500 text-white shadow-lg'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+                >
+                  {disease}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={handleBack}
+                className="flex-1 text-gray-600 py-3 rounded-lg font-medium hover:text-gray-800 transition-colors flex items-center justify-center gap-2"
+              >
+                <ChevronLeft className="w-5 h-5" />
+                戻る
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                className="flex-1 bg-gray-500 text-white py-3 rounded-lg font-medium hover:bg-gray-600 transition-colors flex items-center justify-center gap-2"
+              >
+                スキップ
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ステップ6: 無添加の指定 */}
+        {currentStep === 6 && (
+          <div className="space-y-6 animate-fadeIn">
+            <h3 className="text-xl font-semibold text-gray-800 mb-4 text-center">
+              ステップ6: 無添加の指定
+            </h3>
+            <p className="text-center text-gray-600 mb-6">
+              無添加のフードを希望しますか？
+            </p>
+            <div className="flex gap-4">
+              <button
+                type="button"
+                onClick={() => handleAdditiveFreeSelect('無添加')}
+                className="flex-1 px-6 py-8 rounded-2xl text-lg font-semibold transition-all transform hover:scale-105 shadow-lg hover:shadow-xl bg-gradient-to-br from-amber-500 to-amber-600 text-white"
+                disabled={isLoading}
+              >
+                ✅<br />無添加を希望
+              </button>
+              <button
+                type="button"
+                onClick={() => handleAdditiveFreeSelect('指定なし')}
+                className="flex-1 px-6 py-8 rounded-2xl text-lg font-semibold transition-all transform hover:scale-105 shadow-lg hover:shadow-xl bg-gradient-to-br from-gray-500 to-gray-600 text-white"
+                disabled={isLoading}
+              >
+                ⭕<br />指定なし
+              </button>
+            </div>
             <button
               type="button"
-              onClick={() => setAdditiveFree('無添加')}
-              className={`flex-1 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
-                additiveFree === '無添加'
-                  ? 'bg-amber-500 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
-              aria-pressed={additiveFree === '無添加'}
+              onClick={handleBack}
+              className="w-full text-gray-600 py-3 rounded-lg font-medium hover:text-gray-800 transition-colors flex items-center justify-center gap-2"
             >
-              無添加
+              <ChevronLeft className="w-5 h-5" />
+              戻る
             </button>
-            <button
-              type="button"
-              onClick={() => setAdditiveFree('指定なし')}
-              className={`flex-1 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
-                additiveFree === '指定なし'
-                  ? 'bg-gray-500 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
-              aria-pressed={additiveFree === '指定なし'}
-            >
-              指定なし
-            </button>
+            {isLoading && (
+              <div className="text-center py-4">
+                <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+                <p className="mt-2 text-gray-600">検索中...</p>
+              </div>
+            )}
           </div>
-          <p className="text-xs text-gray-500 mt-2">
-            ※ 無添加を選択すると、無添加のドッグフードを優先的に表示します
-          </p>
-        </div>
-
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="w-full bg-gradient-to-r from-blue-500 to-cyan-500 text-white py-4 rounded-lg font-semibold text-lg hover:from-blue-600 hover:to-cyan-600 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-        >
-          <Search className="w-5 h-5" />
-          {isLoading ? '検索中...' : 'おすすめのフードを検索'}
-        </button>
+        )}
       </div>
-    </form>
+    </div>
   );
 }
