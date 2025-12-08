@@ -8,7 +8,7 @@ interface DogInfoFormProps {
   initialCriteria?: SearchCriteria | null;
 }
 
-type Step = 1 | 2 | 3 | 4 | 5 | 6;
+type Step = 1 | 2 | 3 | 4 | 5;
 
 const REASON_OPTIONS = [
   '食欲不振',
@@ -136,7 +136,7 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
       setSelectedAllergies(initialCriteria.allergies || []);
       setSelectedDiseases(initialCriteria.diseases || []);
       setAdditiveFree(initialCriteria.additive_free || null);
-      setCurrentStep(1); // 初期値設定時はステップ1に戻る
+      setCurrentStep(1);
     }
   }, [initialCriteria]);
 
@@ -190,60 +190,27 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
       return;
     }
 
+    if (!foodType) {
+      setValidationError('フードタイプを選択してください');
+      return;
+    }
+
     setCurrentStep(2);
   };
 
-  // フードタイプ選択時に自動で次のステップへ
-  const handleFoodTypeSelect = (type: 'ドッグフード' | 'おやつ') => {
-    setFoodType(type);
-    // 少し遅延を入れて選択感を出す
-    setTimeout(() => {
-      setCurrentStep(3);
-    }, 300);
+  // ステップ2の次へ進む
+  const handleStep2Next = () => {
+    setCurrentStep(3);
   };
 
-  // 理由/おやつ系統選択時に自動で次のステップへ
-  const handleReasonOrSnackTypeSelect = (value: string) => {
-    if (foodType === 'ドッグフード') {
-      handleReasonToggle(value);
-    } else {
-      handleSnackTypeToggle(value);
-    }
-    // 選択後、少し待ってから次のステップへ（ユーザーが複数選択できるように）
-    // ただし、最初の選択から3秒後に自動で次へ進む
-    setTimeout(() => {
-      if (currentStep === 3) {
-        setCurrentStep(4);
-      }
-    }, 1500);
+  // ステップ3の次へ進む
+  const handleStep3Next = () => {
+    setCurrentStep(4);
   };
 
-  // アレルギー選択時に自動で次のステップへ
-  const handleAllergySelect = (allergy: string) => {
-    handleAllergyToggle(allergy);
-    setTimeout(() => {
-      if (currentStep === 4) {
-        setCurrentStep(5);
-      }
-    }, 1500);
-  };
-
-  // 病気選択時に自動で次のステップへ
-  const handleDiseaseSelect = (disease: string) => {
-    handleDiseaseToggle(disease);
-    setTimeout(() => {
-      if (currentStep === 5) {
-        setCurrentStep(6);
-      }
-    }, 1500);
-  };
-
-  // 無添加選択時に自動で検索実行
-  const handleAdditiveFreeSelect = (value: '無添加' | '指定なし') => {
-    setAdditiveFree(value);
-    setTimeout(() => {
-      handleFinalSubmit();
-    }, 500);
+  // ステップ4の次へ進む
+  const handleStep4Next = () => {
+    setCurrentStep(5);
   };
 
   // 最終的な検索実行
@@ -287,28 +254,21 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
     }
   };
 
-  // ステップ進む（手動）
-  const handleNext = () => {
-    if (currentStep < 6) {
-      setCurrentStep((currentStep + 1) as Step);
-    }
-  };
-
   // ステップインジケーター
   const renderStepIndicator = () => {
+    const maxSteps = 5;
     const steps = [
       { num: 1, label: '基本情報' },
-      { num: 2, label: 'フードタイプ' },
-      { num: 3, label: foodType === 'ドッグフード' ? '理由' : '系統' },
-      { num: 4, label: 'アレルギー' },
-      { num: 5, label: '病気・症状' },
-      { num: 6, label: '無添加' },
+      { num: 2, label: foodType === 'ドッグフード' ? '理由' : '系統' },
+      { num: 3, label: 'アレルギー' },
+      { num: 4, label: '病気・症状' },
+      { num: 5, label: '無添加' },
     ];
 
     return (
-      <div className="flex items-center justify-center gap-2 mb-8">
+      <div className="flex items-center justify-center gap-2 mb-8 overflow-x-auto pb-2">
         {steps.map((step, index) => (
-          <div key={step.num} className="flex items-center">
+          <div key={step.num} className="flex items-center flex-shrink-0">
             <div
               className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold transition-all ${
                 currentStep === step.num
@@ -322,7 +282,7 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
             </div>
             {index < steps.length - 1 && (
               <div
-                className={`w-12 h-1 mx-1 transition-all ${
+                className={`w-8 md:w-12 h-1 mx-1 transition-all ${
                   currentStep > step.num ? 'bg-green-500' : 'bg-gray-200'
                 }`}
               />
@@ -349,7 +309,7 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
       )}
 
       <div className="space-y-6 min-h-[400px]">
-        {/* ステップ1: 基本情報入力 */}
+        {/* ステップ1: 基本情報入力（年齢、体重、犬種、フードタイプ） */}
         {currentStep === 1 && (
           <div className="space-y-6 animate-fadeIn">
             <h3 className="text-xl font-semibold text-gray-800 mb-4 text-center">
@@ -408,6 +368,36 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
               </select>
             </div>
 
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-3">
+                フードタイプ
+              </label>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setFoodType('ドッグフード')}
+                  className={`flex-1 px-4 py-4 rounded-xl text-base font-semibold transition-all transform hover:scale-105 ${
+                    foodType === 'ドッグフード'
+                      ? 'bg-blue-500 text-white shadow-lg'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+                >
+                  🐕 ドッグフード
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFoodType('おやつ')}
+                  className={`flex-1 px-4 py-4 rounded-xl text-base font-semibold transition-all transform hover:scale-105 ${
+                    foodType === 'おやつ'
+                      ? 'bg-orange-500 text-white shadow-lg'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+                >
+                  🦴 おやつ
+                </button>
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={handleStep1Next}
@@ -419,50 +409,14 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
           </div>
         )}
 
-        {/* ステップ2: フードタイプ選択 */}
+        {/* ステップ2: 理由またはおやつの系統 */}
         {currentStep === 2 && (
           <div className="space-y-6 animate-fadeIn">
             <h3 className="text-xl font-semibold text-gray-800 mb-4 text-center">
-              ステップ2: フードタイプを選択してください
-            </h3>
-            <p className="text-center text-gray-600 mb-6">
-              どちらをお探しですか？
-            </p>
-            <div className="flex gap-4">
-              <button
-                type="button"
-                onClick={() => handleFoodTypeSelect('ドッグフード')}
-                className="flex-1 px-6 py-8 rounded-2xl text-lg font-semibold transition-all transform hover:scale-105 shadow-lg hover:shadow-xl bg-gradient-to-br from-blue-500 to-blue-600 text-white"
-              >
-                🐕<br />ドッグフード
-              </button>
-              <button
-                type="button"
-                onClick={() => handleFoodTypeSelect('おやつ')}
-                className="flex-1 px-6 py-8 rounded-2xl text-lg font-semibold transition-all transform hover:scale-105 shadow-lg hover:shadow-xl bg-gradient-to-br from-orange-500 to-orange-600 text-white"
-              >
-                🦴<br />おやつ
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={handleBack}
-              className="w-full text-gray-600 py-3 rounded-lg font-medium hover:text-gray-800 transition-colors flex items-center justify-center gap-2"
-            >
-              <ChevronLeft className="w-5 h-5" />
-              戻る
-            </button>
-          </div>
-        )}
-
-        {/* ステップ3: 理由またはおやつの系統 */}
-        {currentStep === 3 && (
-          <div className="space-y-6 animate-fadeIn">
-            <h3 className="text-xl font-semibold text-gray-800 mb-4 text-center">
-              ステップ3: {foodType === 'ドッグフード' ? 'フードを食べない理由' : 'おやつの系統'}を選択してください
+              ステップ2: {foodType === 'ドッグフード' ? 'フードを食べない理由' : 'おやつの系統'}を選択してください
             </h3>
             <p className="text-center text-gray-600 mb-4">
-              {foodType === 'ドッグフード' ? '複数選択できます' : '複数選択できます'}
+              複数選択できます（該当するものがなければスキップできます）
             </p>
             {foodType === 'ドッグフード' ? (
               <div className="grid grid-cols-2 gap-3">
@@ -470,7 +424,7 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
                   <button
                     key={reason}
                     type="button"
-                    onClick={() => handleReasonOrSnackTypeSelect(reason)}
+                    onClick={() => handleReasonToggle(reason)}
                     className={`px-4 py-4 rounded-xl text-base font-medium transition-all transform hover:scale-105 ${
                       selectedReasons.includes(reason)
                         ? 'bg-blue-500 text-white shadow-lg'
@@ -487,7 +441,7 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
                   <button
                     key={snackType}
                     type="button"
-                    onClick={() => handleReasonOrSnackTypeSelect(snackType)}
+                    onClick={() => handleSnackTypeToggle(snackType)}
                     className={`px-4 py-4 rounded-xl text-base font-medium transition-all transform hover:scale-105 ${
                       selectedSnackTypes.includes(snackType)
                         ? 'bg-orange-500 text-white shadow-lg'
@@ -503,38 +457,38 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
               <button
                 type="button"
                 onClick={handleBack}
-                className="flex-1 text-gray-600 py-3 rounded-lg font-medium hover:text-gray-800 transition-colors flex items-center justify-center gap-2"
+                className="flex-1 text-gray-600 py-3 rounded-lg font-medium hover:text-gray-800 transition-colors flex items-center justify-center gap-2 border border-gray-300 hover:bg-gray-50"
               >
                 <ChevronLeft className="w-5 h-5" />
                 戻る
               </button>
               <button
                 type="button"
-                onClick={handleNext}
-                className="flex-1 bg-gray-500 text-white py-3 rounded-lg font-medium hover:bg-gray-600 transition-colors flex items-center justify-center gap-2"
+                onClick={handleStep2Next}
+                className="flex-1 bg-gradient-to-r from-blue-500 to-cyan-500 text-white py-3 rounded-lg font-semibold hover:from-blue-600 hover:to-cyan-600 transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2"
               >
-                スキップ
+                次へ進む
                 <ChevronRight className="w-5 h-5" />
               </button>
             </div>
           </div>
         )}
 
-        {/* ステップ4: アレルギー */}
-        {currentStep === 4 && (
+        {/* ステップ3: アレルギー */}
+        {currentStep === 3 && (
           <div className="space-y-6 animate-fadeIn">
             <h3 className="text-xl font-semibold text-gray-800 mb-4 text-center">
-              ステップ4: アレルギーを選択してください
+              ステップ3: アレルギーを選択してください
             </h3>
             <p className="text-center text-gray-600 mb-4">
-              該当するアレルギーがあれば選択してください（複数選択可）
+              該当するアレルギーがあれば選択してください（複数選択可、該当しなければスキップできます）
             </p>
             <div className="grid grid-cols-3 gap-3">
               {ALLERGY_OPTIONS.map((allergy) => (
                 <button
                   key={allergy}
                   type="button"
-                  onClick={() => handleAllergySelect(allergy)}
+                  onClick={() => handleAllergyToggle(allergy)}
                   className={`px-4 py-4 rounded-xl text-base font-medium transition-all transform hover:scale-105 ${
                     selectedAllergies.includes(allergy)
                       ? 'bg-red-500 text-white shadow-lg'
@@ -549,38 +503,38 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
               <button
                 type="button"
                 onClick={handleBack}
-                className="flex-1 text-gray-600 py-3 rounded-lg font-medium hover:text-gray-800 transition-colors flex items-center justify-center gap-2"
+                className="flex-1 text-gray-600 py-3 rounded-lg font-medium hover:text-gray-800 transition-colors flex items-center justify-center gap-2 border border-gray-300 hover:bg-gray-50"
               >
                 <ChevronLeft className="w-5 h-5" />
                 戻る
               </button>
               <button
                 type="button"
-                onClick={handleNext}
-                className="flex-1 bg-gray-500 text-white py-3 rounded-lg font-medium hover:bg-gray-600 transition-colors flex items-center justify-center gap-2"
+                onClick={handleStep3Next}
+                className="flex-1 bg-gradient-to-r from-blue-500 to-cyan-500 text-white py-3 rounded-lg font-semibold hover:from-blue-600 hover:to-cyan-600 transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2"
               >
-                スキップ
+                次へ進む
                 <ChevronRight className="w-5 h-5" />
               </button>
             </div>
           </div>
         )}
 
-        {/* ステップ5: 病気・症状 */}
-        {currentStep === 5 && (
+        {/* ステップ4: 病気・症状 */}
+        {currentStep === 4 && (
           <div className="space-y-6 animate-fadeIn">
             <h3 className="text-xl font-semibold text-gray-800 mb-4 text-center">
-              ステップ5: 病気・症状を選択してください
+              ステップ4: 病気・症状を選択してください
             </h3>
             <p className="text-center text-gray-600 mb-4">
-              該当する病気や症状があれば選択してください（複数選択可）
+              該当する病気や症状があれば選択してください（複数選択可、該当しなければスキップできます）
             </p>
             <div className="grid grid-cols-3 gap-3">
               {DISEASE_OPTIONS.map((disease) => (
                 <button
                   key={disease}
                   type="button"
-                  onClick={() => handleDiseaseSelect(disease)}
+                  onClick={() => handleDiseaseToggle(disease)}
                   className={`px-4 py-4 rounded-xl text-base font-medium transition-all transform hover:scale-105 ${
                     selectedDiseases.includes(disease)
                       ? 'bg-purple-500 text-white shadow-lg'
@@ -595,28 +549,28 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
               <button
                 type="button"
                 onClick={handleBack}
-                className="flex-1 text-gray-600 py-3 rounded-lg font-medium hover:text-gray-800 transition-colors flex items-center justify-center gap-2"
+                className="flex-1 text-gray-600 py-3 rounded-lg font-medium hover:text-gray-800 transition-colors flex items-center justify-center gap-2 border border-gray-300 hover:bg-gray-50"
               >
                 <ChevronLeft className="w-5 h-5" />
                 戻る
               </button>
               <button
                 type="button"
-                onClick={handleNext}
-                className="flex-1 bg-gray-500 text-white py-3 rounded-lg font-medium hover:bg-gray-600 transition-colors flex items-center justify-center gap-2"
+                onClick={handleStep4Next}
+                className="flex-1 bg-gradient-to-r from-blue-500 to-cyan-500 text-white py-3 rounded-lg font-semibold hover:from-blue-600 hover:to-cyan-600 transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2"
               >
-                スキップ
+                次へ進む
                 <ChevronRight className="w-5 h-5" />
               </button>
             </div>
           </div>
         )}
 
-        {/* ステップ6: 無添加の指定 */}
-        {currentStep === 6 && (
+        {/* ステップ5: 無添加の指定 */}
+        {currentStep === 5 && (
           <div className="space-y-6 animate-fadeIn">
             <h3 className="text-xl font-semibold text-gray-800 mb-4 text-center">
-              ステップ6: 無添加の指定
+              ステップ5: 無添加の指定
             </h3>
             <p className="text-center text-gray-600 mb-6">
               無添加のフードを希望しますか？
@@ -624,29 +578,46 @@ export default function DogInfoForm({ onSearch, isLoading, initialCriteria }: Do
             <div className="flex gap-4">
               <button
                 type="button"
-                onClick={() => handleAdditiveFreeSelect('無添加')}
-                className="flex-1 px-6 py-8 rounded-2xl text-lg font-semibold transition-all transform hover:scale-105 shadow-lg hover:shadow-xl bg-gradient-to-br from-amber-500 to-amber-600 text-white"
-                disabled={isLoading}
+                onClick={() => setAdditiveFree('無添加')}
+                className={`flex-1 px-6 py-8 rounded-2xl text-lg font-semibold transition-all transform hover:scale-105 shadow-lg hover:shadow-xl ${
+                  additiveFree === '無添加'
+                    ? 'bg-gradient-to-br from-amber-500 to-amber-600 text-white ring-4 ring-amber-300'
+                    : 'bg-gradient-to-br from-amber-400 to-amber-500 text-white hover:from-amber-500 hover:to-amber-600'
+                }`}
               >
                 ✅<br />無添加を希望
               </button>
               <button
                 type="button"
-                onClick={() => handleAdditiveFreeSelect('指定なし')}
-                className="flex-1 px-6 py-8 rounded-2xl text-lg font-semibold transition-all transform hover:scale-105 shadow-lg hover:shadow-xl bg-gradient-to-br from-gray-500 to-gray-600 text-white"
-                disabled={isLoading}
+                onClick={() => setAdditiveFree('指定なし')}
+                className={`flex-1 px-6 py-8 rounded-2xl text-lg font-semibold transition-all transform hover:scale-105 shadow-lg hover:shadow-xl ${
+                  additiveFree === '指定なし'
+                    ? 'bg-gradient-to-br from-gray-500 to-gray-600 text-white ring-4 ring-gray-300'
+                    : 'bg-gradient-to-br from-gray-400 to-gray-500 text-white hover:from-gray-500 hover:to-gray-600'
+                }`}
               >
                 ⭕<br />指定なし
               </button>
             </div>
-            <button
-              type="button"
-              onClick={handleBack}
-              className="w-full text-gray-600 py-3 rounded-lg font-medium hover:text-gray-800 transition-colors flex items-center justify-center gap-2"
-            >
-              <ChevronLeft className="w-5 h-5" />
-              戻る
-            </button>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={handleBack}
+                className="flex-1 text-gray-600 py-3 rounded-lg font-medium hover:text-gray-800 transition-colors flex items-center justify-center gap-2 border border-gray-300 hover:bg-gray-50"
+              >
+                <ChevronLeft className="w-5 h-5" />
+                戻る
+              </button>
+              <button
+                type="button"
+                onClick={handleFinalSubmit}
+                disabled={isLoading || !additiveFree}
+                className="flex-1 bg-gradient-to-r from-green-500 to-green-600 text-white py-4 rounded-lg font-semibold text-lg hover:from-green-600 hover:to-green-700 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                <Search className="w-5 h-5" />
+                {isLoading ? '検索中...' : '検索する'}
+              </button>
+            </div>
             {isLoading && (
               <div className="text-center py-4">
                 <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
